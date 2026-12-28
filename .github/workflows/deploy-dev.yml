@@ -1,58 +1,101 @@
-name: Azure Static Web Apps CI/CD
+# Pull request into main: lint and build only. Nothing deploys.
+# Push to main:           lint, build, and deploy that build to dev.
+
+name: Build and deploy to dev
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
-    types: [opened, synchronize, reopened, closed]
-    branches:
-      - main
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
 
 jobs:
-  build_and_deploy_job:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+  build:
+    name: Lint and build
     runs-on: ubuntu-latest
-    name: Build and Deploy Job
-    permissions:
-       id-token: write
-       contents: read
     steps:
-      - uses: actions/checkout@v3
-        with:
-          submodules: true
-          lfs: false
-      - name: Install OIDC Client from Core Package
-        run: npm install @actions/core@1.6.0 @actions/http-client
-      - name: Get Id Token
-        uses: actions/github-script@v6
-        id: idtoken
-        with:
-           script: |
-               const coredemo = require('@actions/core')
-               return await coredemo.getIDToken()
-           result-encoding: string
-      - name: Build And Deploy
-        id: builddeploy
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_VICTORIOUS_SMOKE_09E74DB1E }}
-          action: "upload"
-          ###### Repository/Build Configurations - These values can be configured to match your app requirements. ######
-          # For more information regarding Static Web App workflow configurations, please visit: https://aka.ms/swaworkflowconfig
-          app_location: "/" # App source code path
-          api_location: "" # Api source code path - optional
-          output_location: "dist" # Built app content directory - optional
-          github_id_token: ${{ steps.idtoken.outputs.result }}
-          ###### End of Repository/Build Configurations ######
+      - uses: actions/checkout@v7
 
-  close_pull_request_job:
-    if: github.event_name == 'pull_request' && github.event.action == 'closed'
-    runs-on: ubuntu-latest
-    name: Close Pull Request Job
-    steps:
-      - name: Close Pull Request
-        id: closepullrequest
-        uses: Azure/static-web-apps-deploy@v1
+      - uses: actions/setup-node@v7
         with:
-          action: "close"
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      # The server address is baked in here. The build fails if the variable is missing.
+      - name: Build
+        env:
+          VITE_SERVER_URL: ${{ vars.DEV_VITE_SERVER_URL }}
+        run: npm run build
+
+      # Lets the deploy job check which commit the site is serving.
+      - name: Record the commit
+        run: echo '{"commit":"${{ github.sha }}"}' > dist/version.json
+
+      - name: Save the build
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: admin-dev
+          path: ./dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  deploy-dev:
+    name: Deploy to dev
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-dev
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: admin-dev
+          path: ./dist
+
+      - name: Get an identity token for Azure
+        id: idtoken
+        uses: actions/github-script@v9
+        with:
+          script: return await core.getIDToken()
+          result-encoding: string
+
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_VICTORIOUS_SMOKE_09E74DB1E }}
+          github_id_token: ${{ steps.idtoken.outputs.result }}
+          app_location: dist
+          output_location: ''
+          skip_app_build: true
+
+      - name: Check that dev serves this commit
+        env:
+          APP_URL: ${{ vars.DEV_APP_URL }}
+          EXPECTED: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 15); do
+            commit=$(curl -sf --max-time 30 "$APP_URL/version.json" | jq -r '.commit // "none"') || commit=""
+            if [ "$commit" = "$EXPECTED" ]; then
+              echo "Dev is serving $commit"
+              # A page other than / only loads if staticwebapp.config.json was deployed.
+              curl -sf --max-time 30 -o /dev/null "$APP_URL/users" && exit 0
+              echo "::error::$APP_URL/users did not load."
+              exit 1
+            fi
+            echo "Attempt $attempt: got '${commit:-no answer}', waiting for $EXPECTED"
+            sleep 10
+          done
+          echo "::error::Dev is not serving the deployed commit."
+          exit 1

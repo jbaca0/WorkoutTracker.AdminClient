@@ -54,15 +54,27 @@ That writes `localhost+2.pem` and `localhost+2-key.pem` into the project root, w
 | --- | --- |
 | `VITE_SERVER_URL` | API base URL. **Required** — there is no fallback. |
 
-`.env` is tracked and points at the deployed server; `.env.development` points at
-`https://localhost:7083`. Machine-local overrides go in `.env.local`, which is gitignored.
-Never put a credential in `.env`.
+`npm run dev` uses `.env.development`, which points at `https://localhost:7083`. `npm run build` has
+no default and fails when the variable is missing. To build locally, copy `.env.example` to
+`.env.local`, which is gitignored. Every `VITE_` value ends up in the public JavaScript, so never put
+a credential in one.
 
 ## Deployment
 
-Pushing to `main` builds and deploys to Azure Static Web Apps via
-`.github/workflows/azure-static-web-apps-victorious-smoke-09e74db1e.yml`. Pull requests get a
-preview environment, torn down when the PR closes.
+`.github/workflows/deploy-dev.yml` lints and builds every pull request into `main` without deploying
+it. Merging to `main` lints, builds and deploys to the dev site on Azure Static Web Apps, then checks
+that the site serves the new commit. Changes that only touch Markdown files do not deploy.
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Variable | `DEV_VITE_SERVER_URL` | Dev API address, baked into the build |
+| Variable | `DEV_APP_URL` | Dev admin site address, used by the check after a deploy |
+| Secret | `AZURE_STATIC_WEB_APPS_API_TOKEN_VICTORIOUS_SMOKE_09E74DB1E` | Deployment token for the dev site |
+
+Both addresses start with `https://` and have no trailing slash. The server must also allow the
+site's address in its CORS policy. There is no production site yet.
+
+`public/staticwebapp.config.json` makes Azure serve `index.html` for page URLs such as `/users`.
 
 ## Tests
 
