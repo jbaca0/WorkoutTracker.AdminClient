@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Box,
   Button,
@@ -25,6 +25,7 @@ import {
 } from '@mui/material'
 import type LogEntry from '../../DataTransferObjects/Common/LogEntry'
 import { LogService } from '../../Services/LogService'
+import { getErrorMessage } from '../../Utils/getErrorMessage'
 
 const LOG_LEVELS = ['Trace', 'Debug', 'Information', 'Warning', 'Error', 'Critical']
 
@@ -56,11 +57,7 @@ export default function LogsPage() {
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
   const [clearError, setClearError] = useState('')
 
-  useEffect(() => {
-    loadData()
-  }, [page, rowsPerPage, appliedFilters])
-
-  async function loadData() {
+  const loadData = useCallback(async () => {
     try {
       const response = await LogService.getLogs({
         level: appliedFilters.level || undefined,
@@ -72,10 +69,16 @@ export default function LogsPage() {
       })
       setLogs(response.logs)
       setTotalCount(response.totalCount)
-    } catch (error: any) {
-      console.error('Failed to load logs:', error.message)
+    } catch (error) {
+      console.error('Failed to load logs:', getErrorMessage(error))
     }
-  }
+  }, [page, rowsPerPage, appliedFilters])
+
+  useEffect(() => {
+    // State is only set after the request returns, not synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData()
+  }, [loadData])
 
   function handleApplyFilters() {
     setPage(0)
@@ -98,8 +101,8 @@ export default function LogsPage() {
       setClearDialogOpen(false)
       setPage(0)
       await loadData()
-    } catch (error: any) {
-      setClearError(error.message)
+    } catch (error) {
+      setClearError(getErrorMessage(error))
     }
   }
 

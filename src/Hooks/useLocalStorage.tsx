@@ -1,21 +1,20 @@
-
 import { useState } from "react";
 
-export const useLocalStorage = (keyName: string, defaultValue: any) => {
-    const [storedValue, setStoredValue] = useState(() => {
+export const useLocalStorage = <T,>(keyName: string, defaultValue: T) => {
+    const [storedValue, setStoredValue] = useState<T>(() => {
         try {
             const value = window.localStorage.getItem(keyName);
             if (value) {
-                return JSON.parse(value);
+                return JSON.parse(value) as T;
             } else {
                 window.localStorage.setItem(keyName, JSON.stringify(defaultValue));
                 return defaultValue;
             }
-        } catch (err) {
+        } catch {
             return defaultValue;
         }
     });
-    const setValue = (newValue: any) => {
+    const setValue = (newValue: T) => {
         try {
             window.localStorage.setItem(keyName, JSON.stringify(newValue));
         } catch (err) {
@@ -23,5 +22,5 @@ export const useLocalStorage = (keyName: string, defaultValue: any) => {
         }
         setStoredValue(newValue);
     };
-    return [storedValue, setValue];
+    return [storedValue, setValue] as const;
 };

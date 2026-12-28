@@ -1,6 +1,7 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from 'react-router';
 import type { ReactNode } from "react";
+import { AuthContext, type AuthUser } from "./useAuth";
 import { useLocalStorage } from "./useLocalStorage";
 import { UserService } from "../Services/UserService";
 import { clearTokens } from "../Utils/tokenStorage";
@@ -9,17 +10,8 @@ interface AuthProviderProps {
     children: ReactNode;
 }
 
-interface AuthContext {
-    user: any;
-    login: (username: string, password: string) => Promise<void>;
-    logout: () => void;
-    errorMessage: string;
-}
-
-const AuthContext = createContext<AuthContext | undefined>(undefined);
-
 export const AuthProvider = function ({ children }: AuthProviderProps) {
-    const [user, setUser] = useLocalStorage("user", null);
+    const [user, setUser] = useLocalStorage<AuthUser | null>("user", null);
     const navigate = useNavigate();
     const [errorMessage, setErrorMessage] = useState<string>();
 
@@ -48,22 +40,9 @@ export const AuthProvider = function ({ children }: AuthProviderProps) {
         navigate("/login", { replace: true });
     }
 
-    const value = useMemo(
-        () => ({
-            user,
-            login,
-            logout,
-            errorMessage,
-        } as AuthContext),
-        [user, errorMessage]
+    return (
+        <AuthContext.Provider value={{ user, login, logout, errorMessage }}>
+            {children}
+        </AuthContext.Provider>
     );
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-};
-
-export function useAuth() {
-    const auth = useContext(AuthContext);
-    if (!auth) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
-    return auth;
 };
