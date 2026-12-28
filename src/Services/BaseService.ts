@@ -1,4 +1,5 @@
 import type AuthResponse from '../DataTransferObjects/Responses/AuthResponse';
+import { getErrorMessage } from '../Utils/getErrorMessage';
 import { getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, clearTokens } from '../Utils/tokenStorage';
 
 export class BaseService {
@@ -35,7 +36,7 @@ export class BaseService {
         }
     }
 
-    protected static async fetchFromServer<T>(endpoint: string, body?: any, method?: string): Promise<T> {
+    protected static async fetchFromServer<T>(endpoint: string, body?: unknown, method?: string): Promise<T> {
         const fetchMethod = method || (body ? "POST" : "GET");
 
         const makeRequest = async (token: string | null) => {
@@ -79,8 +80,8 @@ export class BaseService {
                 return {} as T; // Return empty object if no JSON content
             }
         }
-        catch (error: any) {
-            throw new Error(error.message);
+        catch (error) {
+            throw new Error(getErrorMessage(error));
         }
     }
 }

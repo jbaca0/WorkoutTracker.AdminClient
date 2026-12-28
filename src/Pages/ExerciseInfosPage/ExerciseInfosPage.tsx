@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Box,
   Button,
@@ -30,6 +30,7 @@ import DeleteIcon from '@mui/icons-material/Delete'
 import type ExerciseInfoData from '../../DataTransferObjects/Common/ExerciseInfo'
 import { ExerciseInfoService } from '../../Services/ExerciseInfoService'
 import { type MuscleGroup, MuscleGroup as MG, MuscleGroupLabels, AllMuscleGroups } from '../../Enums/MuscleGroup'
+import { getErrorMessage } from '../../Utils/getErrorMessage'
 
 // The API returns secondaryMuscleGroups as string enum names (e.g. "Chest").
 // Build a reverse map to convert them to numeric MuscleGroup values.
@@ -57,11 +58,7 @@ export default function ExerciseInfosPage() {
   const [deletingExercise, setDeletingExercise] = useState<ExerciseInfoData | null>(null)
   const [deleteError, setDeleteError] = useState('')
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  async function loadData() {
+  const loadData = useCallback(async () => {
     const response = await ExerciseInfoService.getExerciseInfos()
     // Convert string secondary muscle groups from API to numeric values
     const normalized = response.exerciseInfos.map((ei) => ({
@@ -69,7 +66,13 @@ export default function ExerciseInfosPage() {
       secondaryMuscleGroups: parseSecondaryMuscleGroups(ei.secondaryMuscleGroups),
     }))
     setExerciseInfos(normalized)
-  }
+  }, [])
+
+  useEffect(() => {
+    // State is only set after the request returns, not synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData()
+  }, [loadData])
 
   function openCreateDialog() {
     setEditingId(null)
@@ -110,8 +113,8 @@ export default function ExerciseInfosPage() {
       }
       setDialogOpen(false)
       await loadData()
-    } catch (error: any) {
-      setDialogError(error.message)
+    } catch (error) {
+      setDialogError(getErrorMessage(error))
     }
   }
 
@@ -122,8 +125,8 @@ export default function ExerciseInfosPage() {
       await ExerciseInfoService.deleteExerciseInfo(deletingExercise.id)
       setDeletingExercise(null)
       await loadData()
-    } catch (error: any) {
-      setDeleteError(error.message)
+    } catch (error) {
+      setDeleteError(getErrorMessage(error))
     }
   }
 
