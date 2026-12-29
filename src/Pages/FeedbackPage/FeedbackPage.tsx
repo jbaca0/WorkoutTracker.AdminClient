@@ -28,6 +28,7 @@ import type Feedback from '../../Domain/Feedback'
 import { FeedbackStatus, FeedbackStatusLabels } from '../../Enums/FeedbackStatus'
 import { FeedbackType, FeedbackTypeLabels } from '../../Enums/FeedbackType'
 import { FeedbackService } from '../../Services/FeedbackService'
+import { getErrorMessage } from '../../Utils/getErrorMessage'
 
 /** Mirrors Feedback.MaxDismissReasonLength on the server, which rejects anything longer. */
 const MAX_REASON_LENGTH = 500
@@ -45,10 +46,6 @@ const typeColors: Record<FeedbackType, 'default' | 'info' | 'error'> = {
   [FeedbackType.Bug]: 'error',
   [FeedbackType.Idea]: 'info',
   [FeedbackType.Other]: 'default',
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 export default function FeedbackPage() {
@@ -90,7 +87,7 @@ export default function FeedbackPage() {
         setTotalCount(response.totalCount)
         setError('')
       } catch (err) {
-        if (!stale) setError(`Couldn't load feedback. ${messageOf(err)}`)
+        if (!stale) setError(`Couldn't load feedback. ${getErrorMessage(err)}`)
       }
     }
 
@@ -125,7 +122,7 @@ export default function FeedbackPage() {
       setDismissing(null)
       setReloadKey((key) => key + 1)
     } catch (err) {
-      setDismissError(messageOf(err))
+      setDismissError(getErrorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -137,7 +134,7 @@ export default function FeedbackPage() {
       await FeedbackService.restoreFeedback(item.Id)
       setReloadKey((key) => key + 1)
     } catch (err) {
-      setError(`Couldn't restore feedback. ${messageOf(err)}`)
+      setError(`Couldn't restore feedback. ${getErrorMessage(err)}`)
     } finally {
       setSaving(false)
     }
