@@ -1,5 +1,7 @@
 # Pull request into main: lint and build only. Nothing deploys.
 # Push to main:           lint, build, and deploy that build to dev.
+#
+# Do not rename this file. Azure identifies the site by this filename and rejects the deploy otherwise.
 
 name: Build and deploy to dev
 
