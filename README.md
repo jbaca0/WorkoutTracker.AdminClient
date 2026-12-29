@@ -61,9 +61,10 @@ a credential in one.
 
 ## Deployment
 
-`.github/workflows/deploy-dev.yml` lints and builds every pull request into `main` without deploying
+`.github/workflows/azure-static-web-apps-victorious-smoke-09e74db1e.yml` lints and builds every pull request into `main` without deploying
 it. Merging to `main` lints, builds and deploys to the dev site on Azure Static Web Apps, then checks
 that the site serves the new commit. Changes that only touch Markdown files do not deploy.
+Do not rename the workflow file: Azure identifies the site by that filename.
 
 | Kind | Name | Value |
 | --- | --- | --- |
