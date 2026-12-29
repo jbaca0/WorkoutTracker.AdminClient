@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Button,
   Checkbox,
@@ -24,6 +24,7 @@ import {
 import DeleteIcon from '@mui/icons-material/Delete'
 import type UserSummary from '../../DataTransferObjects/Common/UserSummary'
 import { AdminService } from '../../Services/AdminService'
+import { getErrorMessage } from '../../Utils/getErrorMessage'
 
 export default function UsersPage() {
   const [users, setUsers] = useState<UserSummary[]>([])
@@ -42,18 +43,20 @@ export default function UsersPage() {
   const [deletingUser, setDeletingUser] = useState<UserSummary | null>(null)
   const [deleteError, setDeleteError] = useState('')
 
-  useEffect(() => {
-    loadData()
-  }, [])
-
-  async function loadData() {
+  const loadData = useCallback(async () => {
     const [usersResponse, rolesResponse] = await Promise.all([
       AdminService.getUsers(),
       AdminService.getRoles(),
     ])
     setUsers(usersResponse.users)
     setAvailableRoles(rolesResponse.roles)
-  }
+  }, [])
+
+  useEffect(() => {
+    // State is only set after the request returns, not synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData()
+  }, [loadData])
 
   function handleEditRoles(user: UserSummary) {
     setEditingUser(user)
@@ -97,8 +100,8 @@ export default function UsersPage() {
       })
       setCreateDialogOpen(false)
       await loadData()
-    } catch (error: any) {
-      setCreateError(error.message)
+    } catch (error) {
+      setCreateError(getErrorMessage(error))
     }
   }
 
@@ -109,8 +112,8 @@ export default function UsersPage() {
       await AdminService.deleteUser(deletingUser.id)
       setDeletingUser(null)
       await loadData()
-    } catch (error: any) {
-      setDeleteError(error.message)
+    } catch (error) {
+      setDeleteError(getErrorMessage(error))
     }
   }
 

@@ -1,5 +1,5 @@
 import { Routes, Route } from 'react-router'
-import { AuthProvider } from './Hooks/useAuth'
+import { AuthProvider } from './Hooks/AuthProvider'
 import ProtectedRoute from './Components/ProtectedRoute/ProtectedRoute'
 import AppLayout from './Components/AppLayout/AppLayout'
 import { createTheme, CssBaseline, ThemeProvider } from '@mui/material'
