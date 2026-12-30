@@ -31,6 +31,8 @@ jobs:
 
       - run: npm run lint
 
+      - run: npm test
+
       # The server address is baked in here. The build fails if the variable is missing.
       - name: Build
         env:

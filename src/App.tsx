@@ -7,6 +7,7 @@ import LoginPage from './Pages/LoginPage/LoginPage'
 import HomePage from './Pages/HomePage/HomePage'
 import UsersPage from './Pages/UsersPage/UsersPage'
 import ExerciseInfosPage from './Pages/ExerciseInfosPage/ExerciseInfosPage'
+import FeedbackPage from './Pages/FeedbackPage/FeedbackPage'
 import LogsPage from './Pages/LogsPage/LogsPage'
 
 const darkTheme = createTheme({
@@ -27,6 +28,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/exercises" element={<ExerciseInfosPage />} />
+              <Route path="/feedback" element={<FeedbackPage />} />
               <Route path="/logs" element={<LogsPage />} />
             </Route>
           </Route>

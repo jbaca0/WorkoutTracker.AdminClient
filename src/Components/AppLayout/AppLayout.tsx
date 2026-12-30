@@ -21,6 +21,9 @@ export default function AppLayout() {
           <Button color="inherit" component={Link} to="/exercises">
             Exercises
           </Button>
+          <Button color="inherit" component={Link} to="/feedback">
+            Feedback
+          </Button>
           <Button color="inherit" component={Link} to="/logs">
             Logs
           </Button>

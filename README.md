@@ -38,6 +38,8 @@ npm install
 npm run dev
 ```
 
+Run the tests with `npm test`.
+
 The dev server runs over HTTPS on port 5174. The certificate files are gitignored, so generate
 them once with [mkcert](https://github.com/FiloSottile/mkcert):
 
